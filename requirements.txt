@@ -1,0 +1,7 @@
+streamlit
+pandas
+sqlglot
+openai
+python-dotenv
+plotly
+google-genai
