@@ -4,6 +4,7 @@ from schema import get_schema
 from executor import run_sql
 from safety import validate_sql
 
+DB_PATH = "data/chinook.sqlite"
 MAX_RETRIES = 2
 
 
@@ -18,7 +19,8 @@ RULES:
 - Use only tables and columns that appear in the schema above.
 - Never write INSERT, UPDATE, DELETE, DROP, ALTER or CREATE.
 - Join tables using the foreign keys shown in the schema.
-- Dates are stored as text like '2021-01-01 00:00:00'; use strftime() for parts of a date.
+- For ranking, "top", "highest" or "most" questions, also select the number being ranked (the total or count) as a second column.
+- Dates are stored as text; use strftime() for parts of a date.
 - Return only the SQL query, with no explanation and no markdown.
 
 QUESTION: {question}
@@ -57,12 +59,13 @@ def clean_sql(text):
     return text.strip()
 
 
-def answer(question, sample_rows=2, max_retries=MAX_RETRIES, first_sql=None):
+def answer(question, db_path=DB_PATH, sample_rows=2, max_retries=MAX_RETRIES,
+           strip_comments=False, first_sql=None):
     """Question -> SQL -> validate -> run, with self-correction on failure.
 
     first_sql lets us force a starting query (used only for testing the retry loop).
     """
-    schema = get_schema(sample_rows=sample_rows)
+    schema = get_schema(db_path, sample_rows=sample_rows, strip_comments=strip_comments)
     attempts = []
     model = "forced"
 
@@ -89,7 +92,7 @@ def answer(question, sample_rows=2, max_retries=MAX_RETRIES, first_sql=None):
                             "success": False, "blocked": True}
             else:
                 try:
-                    df = run_sql(sql)
+                    df = run_sql(sql, db_path=db_path)
                 except Exception as e:
                     error = str(e)
 
@@ -122,16 +125,5 @@ def show(result):
 
 
 if __name__ == "__main__":
-    # 1. Normal questions
-    for q in [
-        "How many artists are in the database?",
-        "Which 5 artists have the most albums?",
-    ]:
-        show(answer(q))
-
-    # 2. An unsafe request: the AI may refuse, or the validator will block it
-    show(answer("Delete all the artists from the database."))
-
-    # 3. Forced bad query (misspelled column) to prove self-correction works
-    show(answer("List the first 3 artist names.",
-                first_sql="SELECT Nme FROM Artist LIMIT 3"))
+    show(answer("How many artists are in the database?"))
+    show(answer("List the first 3 artist names.", first_sql="SELECT Nme FROM Artist LIMIT 3"))

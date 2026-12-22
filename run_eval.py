@@ -33,19 +33,23 @@ def results_match(gold, pred):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--name", default="baseline", help="label for this run")
+    parser.add_argument("--db", default="data/chinook.sqlite", help="database to query")
+    parser.add_argument("--questions", default="eval/questions.json", help="test question file")
     parser.add_argument("--retries", type=int, default=2, help="self-correction retries")
     parser.add_argument("--samples", type=int, default=2, help="sample rows per table in the prompt")
+    parser.add_argument("--nocomments", action="store_true", help="hide schema comments from the model")
     parser.add_argument("--pause", type=float, default=2.0, help="seconds between questions")
     args = parser.parse_args()
 
-    with open("eval/questions.json", encoding="utf-8") as f:
+    with open(args.questions, encoding="utf-8") as f:
         questions = json.load(f)
 
     rows = []
     for q in questions:
-        gold_df = run_sql(q["gold_sql"])
+        gold_df = run_sql(q["gold_sql"], db_path=args.db)
         start = time.time()
-        result = answer(q["question"], sample_rows=args.samples, max_retries=args.retries)
+        result = answer(q["question"], db_path=args.db, sample_rows=args.samples,
+                        max_retries=args.retries, strip_comments=args.nocomments)
         seconds = round(time.time() - start, 1)
 
         correct = result["success"] and results_match(gold_df, result["result"])
@@ -75,6 +79,7 @@ def main():
     print(df.groupby("difficulty")["correct"].mean().mul(100).round(1).to_string())
     print(f"Questions needing a retry: {(df['attempts'] > 1).mean() * 100:.1f}%")
     print(f"Average time per question: {df['seconds'].mean():.1f}s")
+    print(f"Median time: {df['seconds'].median():.1f}s | 95th percentile: {df['seconds'].quantile(0.95):.1f}s")
     print(f"Details saved to {out_path}")
 
 
