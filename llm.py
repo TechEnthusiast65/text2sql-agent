@@ -7,7 +7,13 @@ from google.genai import types
 load_dotenv()
 _api_key = os.getenv("GEMINI_API_KEY")
 if not _api_key:
-    raise RuntimeError("GEMINI_API_KEY not found. Check your .env file.")
+    try:
+        import streamlit as st
+        _api_key = st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        _api_key = None
+if not _api_key:
+    raise RuntimeError("GEMINI_API_KEY not found. Check your .env file or app secrets.")
 
 # Main model first, then fallbacks
 MODELS = [
