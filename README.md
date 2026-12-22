@@ -2,9 +2,9 @@
 
 Ask a database questions in plain English. The app writes the SQL, checks that it is safe, runs it on a read-only connection, and shows the query, a table, a chart and a short explanation.
 
-**Live demo:** _add your link here after deploying_ | **Built with:** Python, Gemini API (free tier), SQLite, sqlglot, Streamlit
+**Live demo:** https://text2sql-analyst.streamlit.app | **Built with:** Python, Gemini API (free tier), SQLite, sqlglot, Streamlit
 
-<!-- Add a screenshot here, for example: ![App screenshot](docs/screenshot.png) -->
+![App screenshot](docs/screenshot.png)
 
 ## Why this project
 
